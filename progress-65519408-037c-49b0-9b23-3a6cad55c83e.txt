@@ -31,6 +31,7 @@ Started: 2026-03-13T10:25:00+08:00
 - **Pie chart paddingAngle**: Use `paddingAngle={2}` on `<Pie>` for visual separation between slices
 - **Radar chart pattern**: Use RadarChart with PolarGrid, PolarAngleAxis, PolarRadiusAxis. Multiple Radar components for comparison. Use `fillOpacity={0.3}` for semi-transparent fills. Data uses `subject` as the angle axis key, with numeric fields for each series
 - **Scatter chart pattern**: Use ScatterChart with multiple Scatter components mapped from scatterDatasets array. Each dataset has name, color, and data array. Use ZAxis for bubble sizing with range prop. XAxis/YAxis use `type="number"` with `name` and `unit` props for tooltip formatting. Use `label` prop on axes for descriptive labels.
+- **Composed chart pattern**: Use ComposedChart with Bar, Line, and Area together. Dual Y-axes via `yAxisId="left"` and `yAxisId="right"` — assign each series to the appropriate axis. Area uses gradient fill, Bar uses solid fill with rounded tops, Line uses dots. Separate data module with revenue/expenses/profitMargin fields.
 
 ---
 
@@ -151,4 +152,24 @@ Started: 2026-03-13T10:25:00+08:00
 - All 66 tests pass, typecheck clean, build succeeds
 - Files changed: src/components/charts/ScatterChartSection.tsx, src/components/charts/ScatterChartSection.test.tsx, src/App.tsx
 - **Learnings:** Scatter chart maps over dataset array to render multiple Scatter components dynamically. Use `type="number"` on both axes. ZAxis range controls bubble min/max size. Axis `label` prop takes an object with value, position, offset, style for descriptive labels.
+---
+
+## 2026-03-13 12:31 - US-009: Add Composed Chart component mixing bar, line, and area
+- Created src/data/composedData.ts with 12-month financial data (revenue, expenses, profitMargin)
+- Created src/components/charts/ComposedChartSection.tsx with ComposedChart
+- Uses ComposedChart with Bar (revenue, indigo #6366f1), Area (expenses, orange #f97316 with gradient), Line (profit margin, emerald #10b981)
+- Dual Y-axes: left axis for dollar amounts (revenue/expenses), right axis for percentage (profit margin)
+- Area uses linearGradient fill for visual depth
+- Bar has rounded tops (radius=[4,4,0,0]), barSize=30
+- Line has dots (r=4) and activeDot (r=6), strokeWidth=3
+- Tooltip with dark styling: $ formatting for revenue/expenses, % for profit margin
+- Legend with circle icons
+- CartesianGrid with dashed stroke
+- Wrapped in ChartCard with title "Revenue, Expenses & Profit Margin"
+- ResponsiveContainer at 100% width, 400px height
+- Imported and rendered in App.tsx grid (after ScatterChartSection)
+- 8 tests: renders, title, description, h2 heading, recharts container, named export, data structure (12 entries with correct types), revenue > expenses validation
+- All 74 tests pass, typecheck clean, build succeeds
+- Files changed: src/data/composedData.ts, src/data/index.ts, src/components/charts/ComposedChartSection.tsx, src/components/charts/ComposedChartSection.test.tsx, src/App.tsx
+- **Learnings:** Dual Y-axes use yAxisId prop — assign "left" and "right", then each series references its axis. ComposedChart accepts Bar, Line, and Area as children. Area renders behind Bar by default (render order matters).
 ---
