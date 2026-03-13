@@ -26,6 +26,11 @@ Started: 2026-03-13T10:25:00+08:00
 - **Area stacking**: Use `stackId="<group>"` prop on each `<Area>` component to stack them
 - **Bar chart dual-variant pattern**: To show grouped + stacked variants in one section, render two `<BarChart>` inside one `<ChartCard>` using a `<div className="space-y-8">` wrapper. Use h3 sub-headings for each variant. Grouped = no stackId, Stacked = stackId on each Bar.
 - **Bar radius prop**: Use `radius={[4, 4, 0, 0]}` for rounded tops on grouped bars. For stacked bars, only the top bar gets rounded tops; others use `radius={[0, 0, 0, 0]}`
+- **Pie chart label typing**: Use `PieLabelRenderProps` from `recharts` for custom label render functions. All props (cx, cy, midAngle, etc.) are optional — convert with `Number(props.x ?? 0)` to satisfy strict TS
+- **Pie chart Cell pattern**: Map over data array and render `<Cell key={...} fill={COLORS[index % COLORS.length]} />` for distinct slice colors
+- **Pie chart paddingAngle**: Use `paddingAngle={2}` on `<Pie>` for visual separation between slices
+- **Radar chart pattern**: Use RadarChart with PolarGrid, PolarAngleAxis, PolarRadiusAxis. Multiple Radar components for comparison. Use `fillOpacity={0.3}` for semi-transparent fills. Data uses `subject` as the angle axis key, with numeric fields for each series
+- **Scatter chart pattern**: Use ScatterChart with multiple Scatter components mapped from scatterDatasets array. Each dataset has name, color, and data array. Use ZAxis for bubble sizing with range prop. XAxis/YAxis use `type="number"` with `name` and `unit` props for tooltip formatting. Use `label` prop on axes for descriptive labels.
 
 ---
 
@@ -96,4 +101,54 @@ Started: 2026-03-13T10:25:00+08:00
 - All 44 tests pass, typecheck clean, build succeeds
 - Files changed: src/components/charts/BarChartSection.tsx, src/components/charts/BarChartSection.test.tsx, src/App.tsx
 - **Learnings:** For dual-variant chart sections, use h3 sub-headings inside a single ChartCard. Only the topmost bar in a stack needs rounded radius.
+---
+
+## 2026-03-13 12:01 - US-006: Add Pie Chart component with labels and legend
+- Created src/components/charts/PieChartSection.tsx with pie chart
+- Uses salesByCategoryData (8 categories) from src/data/
+- PieChart with Pie component, Cell components for distinct slice colors from COLORS palette
+- Custom label render function using PieLabelRenderProps type — shows percentage on each slice
+- paddingAngle={2} for visual separation, 1500ms animation
+- Tooltip with dark styling and currency formatting
+- Legend with circle icons at bottom
+- Wrapped in ChartCard with title "Sales by Category"
+- Imported and rendered in App.tsx grid (after BarChartSection)
+- 7 tests: renders, title, description, h2 heading, recharts container, named export, data validation (8 entries)
+- All 51 tests pass, typecheck clean, build succeeds
+- Files changed: src/components/charts/PieChartSection.tsx, src/components/charts/PieChartSection.test.tsx, src/App.tsx
+- **Learnings:** PieLabelRenderProps has all optional fields — use Number(props.x ?? 0) pattern. Use Cell with index-based color mapping for distinct slice colors.
+---
+
+## 2026-03-13 12:11 - US-007: Add Radar Chart component
+- Created src/components/charts/RadarChartSection.tsx with radar chart
+- Uses performanceMetricsData (8 metrics: Speed, Reliability, Scalability, Security, Usability, Performance, Documentation, Testing)
+- RadarChart with PolarGrid, PolarAngleAxis (subject), PolarRadiusAxis (0-100 domain)
+- Two Radar series for comparison: Team A (#8b5cf6, 30% opacity) vs Team B (#06b6d4, 30% opacity)
+- Tooltip with dark styling and score formatting (value/100)
+- Legend with circle icons at bottom
+- Wrapped in ChartCard with title "Performance Comparison"
+- ResponsiveContainer at 100% width, 400px height
+- Imported and rendered in App.tsx grid (after PieChartSection)
+- 7 tests: renders, title, description, h2 heading, recharts container, named export, data structure validation
+- All 58 tests pass, typecheck clean, build succeeds
+- Files changed: src/components/charts/RadarChartSection.tsx, src/components/charts/RadarChartSection.test.tsx, src/App.tsx
+- **Learnings:** Radar chart uses fillOpacity for semi-transparent fills. PolarRadiusAxis needs explicit domain for consistent scaling. outerRadius as percentage string ("75%") works well for responsive sizing.
+---
+
+## 2026-03-13 12:21 - US-008: Add Scatter Plot component
+- Created src/components/charts/ScatterChartSection.tsx with scatter plot
+- Uses scatterDatasets from src/data/ (Male/Female height vs weight data, 12 points each)
+- ScatterChart with multiple Scatter components mapped from scatterDatasets array
+- Each category (Male/Female) has distinct color (#8884d8, #82ca9d) and its own Scatter component
+- CartesianGrid with dashed stroke, XAxis (Height cm), YAxis (Weight kg) with descriptive labels
+- ZAxis for bubble sizing (age) with range [60, 400]
+- Tooltip with dark styling, formatted values (cm/kg/yrs units)
+- Legend with circle icons at top
+- Wrapped in ChartCard with title "Height vs Weight Distribution"
+- ResponsiveContainer at 100% width, 400px height
+- Imported and rendered in App.tsx grid (after RadarChartSection)
+- 8 tests: renders, title, description, h2 heading, recharts container, named export, data structure validation (2+ categories), distinct colors
+- All 66 tests pass, typecheck clean, build succeeds
+- Files changed: src/components/charts/ScatterChartSection.tsx, src/components/charts/ScatterChartSection.test.tsx, src/App.tsx
+- **Learnings:** Scatter chart maps over dataset array to render multiple Scatter components dynamically. Use `type="number"` on both axes. ZAxis range controls bubble min/max size. Axis `label` prop takes an object with value, position, offset, style for descriptive labels.
 ---
