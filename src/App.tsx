@@ -3,6 +3,7 @@ import { LineChartSection } from './components/charts/LineChartSection'
 import { AreaChartSection } from './components/charts/AreaChartSection'
 import { BarChartSection } from './components/charts/BarChartSection'
 import { PieChartSection } from './components/charts/PieChartSection'
+import { RadarChartSection } from './components/charts/RadarChartSection'
 
 function App() {
   return (
@@ -21,6 +22,7 @@ function App() {
           <AreaChartSection />
           <BarChartSection />
           <PieChartSection />
+          <RadarChartSection />
         </div>
       </main>
     </div>
