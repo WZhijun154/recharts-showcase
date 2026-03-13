@@ -8,11 +8,14 @@ Started: 2026-03-13T10:25:00+08:00
 - **Tailwind CSS v4**: Uses `@tailwindcss/vite` plugin in vite.config.ts. Main CSS imports via `@import "tailwindcss"` in src/index.css
 - **Tailwind v4 peer deps**: @tailwindcss/vite doesn't officially support Vite 8 yet — install with `--legacy-peer-deps`
 - **Testing**: Vitest 4 + @testing-library/react + jsdom. Config in vitest.config.ts (separate from vite.config.ts). Run: `npm test`
-- **Test file location**: Co-located with source: `src/App.test.tsx`. Setup file at `src/test/setup.ts`
+- **Test file location**: Co-located with source: `src/components/ChartCard.test.tsx`, `src/data/data.test.ts`. Setup file at `src/test/setup.ts`
 - **tsconfig structure**: tsconfig.json references tsconfig.app.json (src, excludes tests) and tsconfig.node.json (vite/vitest configs)
 - **@testing-library/dom**: Must be explicitly installed — not auto-pulled by @testing-library/react
-- **Styling**: Tailwind CSS utility classes in JSX. Minimal App.css for any custom styles
+- **Styling**: Tailwind CSS utility classes in JSX. Dark mode via `dark:` prefix classes
 - **No `any` types**: Project uses strict TypeScript
+- **Data modules**: All in `src/data/` with barrel export via `src/data/index.ts`. Each module exports both data array and TypeScript interface
+- **Component pattern**: Reusable wrapper components in `src/components/`. ChartCard provides consistent card styling for all charts
+- **ChartCard usage**: `<ChartCard title="..." description="...">` wraps chart content with shadow, rounded corners, padding, dark mode support
 
 ---
 
@@ -31,4 +34,22 @@ Started: 2026-03-13T10:25:00+08:00
 - Wrote README.md with setup, build, test, and tech stack info
 - Files changed: vite.config.ts, vitest.config.ts, package.json, src/App.tsx, src/App.css, src/index.css, src/main.tsx, src/App.test.tsx, src/test/setup.ts, tsconfig.app.json, tsconfig.node.json, README.md
 - **Learnings:** @tailwindcss/vite has peer dep conflict with Vite 8 — use --legacy-peer-deps. @testing-library/dom needs explicit install.
+---
+
+## 2026-03-13 10:37 - US-002: Create shared sample data modules and chart wrapper component
+- Created 7 typed data modules in src/data/:
+  - monthlyRevenue.ts — 12 months, 3 product series (Product A, B, C)
+  - websiteTraffic.ts — 14 daily entries with pageViews, sessions, bounceRate
+  - salesByCategory.ts — 8 categories with name, value, color
+  - performanceMetrics.ts — 8 radar metrics with teamA, teamB, fullMark
+  - scatterData.ts — 2 datasets (Male/Female) with x/y/z coordinates, 12 points each
+  - funnelData.ts — 6 conversion funnel stages with decreasing values
+  - radialData.ts — 6 progress entries with values 0-100
+- Created barrel export src/data/index.ts re-exporting all data and types
+- Created src/components/ChartCard.tsx — reusable card wrapper with title (h2), description, children slot, Tailwind styling (rounded-2xl, shadow-lg, p-6, dark mode support)
+- Wrote 5 ChartCard tests: title render, description render, children render, Tailwind classes check, h2 heading check
+- Wrote 17 data module tests: array lengths, field types, funnel value ordering, radial value ranges
+- All 26 tests pass, typecheck clean, build succeeds
+- Files changed: src/data/*.ts, src/data/index.ts, src/components/ChartCard.tsx, src/components/ChartCard.test.tsx, src/data/data.test.ts
+- **Learnings:** Vitest globals: true means no need to import describe/it/expect in test files (but explicit imports also work). Co-located tests work well alongside source files.
 ---
