@@ -1,6 +1,7 @@
 import './App.css'
 import { LineChartSection } from './components/charts/LineChartSection'
 import { AreaChartSection } from './components/charts/AreaChartSection'
+import { BarChartSection } from './components/charts/BarChartSection'
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
         <div className="grid grid-cols-1 gap-8">
           <LineChartSection />
           <AreaChartSection />
+          <BarChartSection />
         </div>
       </main>
     </div>
