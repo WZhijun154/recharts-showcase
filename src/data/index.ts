@@ -18,3 +18,6 @@ export type { FunnelDataEntry } from './funnelData';
 
 export { radialData } from './radialData';
 export type { RadialDataEntry } from './radialData';
+
+export { composedData } from './composedData';
+export type { ComposedDataEntry } from './composedData';
