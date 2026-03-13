@@ -1,0 +1,34 @@
+# Progress Log
+Run: 65519408-037c-49b0-9b23-3a6cad55c83e
+Task: Build a Recharts showcase application
+Started: 2026-03-13T10:25:00+08:00
+
+## Codebase Patterns
+- **Build system**: Vite 8 + React 19 + TypeScript 5.9. Build cmd: `npm run build` (runs `tsc -b && vite build`)
+- **Tailwind CSS v4**: Uses `@tailwindcss/vite` plugin in vite.config.ts. Main CSS imports via `@import "tailwindcss"` in src/index.css
+- **Tailwind v4 peer deps**: @tailwindcss/vite doesn't officially support Vite 8 yet — install with `--legacy-peer-deps`
+- **Testing**: Vitest 4 + @testing-library/react + jsdom. Config in vitest.config.ts (separate from vite.config.ts). Run: `npm test`
+- **Test file location**: Co-located with source: `src/App.test.tsx`. Setup file at `src/test/setup.ts`
+- **tsconfig structure**: tsconfig.json references tsconfig.app.json (src, excludes tests) and tsconfig.node.json (vite/vitest configs)
+- **@testing-library/dom**: Must be explicitly installed — not auto-pulled by @testing-library/react
+- **Styling**: Tailwind CSS utility classes in JSX. Minimal App.css for any custom styles
+- **No `any` types**: Project uses strict TypeScript
+
+---
+
+## 2026-03-13 10:27 - US-001: Scaffold Vite + React + TypeScript project with Recharts and Tailwind CSS
+- Installed recharts 3.8, tailwindcss 4.2, @tailwindcss/vite 4.2
+- Installed vitest 4.1, @testing-library/react 16.3, @testing-library/jest-dom 6.9, @testing-library/dom, jsdom 28
+- Configured Tailwind CSS v4 via @tailwindcss/vite plugin in vite.config.ts
+- Replaced default App.tsx with minimal "Recharts Showcase" placeholder using Tailwind classes
+- Set up vitest.config.ts with jsdom environment and globals
+- Created test setup file importing @testing-library/jest-dom/vitest
+- Wrote 4 smoke tests: heading render, subtitle render, structural elements, Tailwind class application
+- Added test + test:watch scripts to package.json
+- Moved @tailwindcss/vite to devDependencies
+- Excluded test files from tsconfig.app.json to keep tsc -b clean
+- Added vitest.config.ts to tsconfig.node.json includes
+- Wrote README.md with setup, build, test, and tech stack info
+- Files changed: vite.config.ts, vitest.config.ts, package.json, src/App.tsx, src/App.css, src/index.css, src/main.tsx, src/App.test.tsx, src/test/setup.ts, tsconfig.app.json, tsconfig.node.json, README.md
+- **Learnings:** @tailwindcss/vite has peer dep conflict with Vite 8 — use --legacy-peer-deps. @testing-library/dom needs explicit install.
+---
