@@ -8,6 +8,7 @@ import { ScatterChartSection } from './components/charts/ScatterChartSection'
 import { ComposedChartSection } from './components/charts/ComposedChartSection'
 import { TreemapSection } from './components/charts/TreemapSection'
 import { RadialBarChartSection } from './components/charts/RadialBarChartSection'
+import { FunnelChartSection } from './components/charts/FunnelChartSection'
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
           <ComposedChartSection />
           <TreemapSection />
           <RadialBarChartSection />
+          <FunnelChartSection />
         </div>
       </main>
     </div>
