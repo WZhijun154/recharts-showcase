@@ -52,4 +52,27 @@ describe('ChartCard', () => {
     const heading = screen.getByRole('heading', { level: 2 });
     expect(heading).toHaveTextContent('Heading Test');
   });
+
+  it('has hover transition classes for scale and shadow', () => {
+    const { container } = render(
+      <ChartCard title="Hover Test" description="Desc">
+        <div>Content</div>
+      </ChartCard>
+    );
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.className).toContain('transition-all');
+    expect(card.className).toContain('duration-300');
+    expect(card.className).toContain('hover:shadow-xl');
+    expect(card.className).toContain('hover:scale-[1.02]');
+  });
+
+  it('has dark mode background class', () => {
+    const { container } = render(
+      <ChartCard title="Dark Test" description="Desc">
+        <div>Content</div>
+      </ChartCard>
+    );
+    const card = container.firstElementChild as HTMLElement;
+    expect(card.className).toContain('dark:bg-gray-800');
+  });
 });
