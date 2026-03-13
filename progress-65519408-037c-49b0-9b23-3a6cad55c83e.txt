@@ -9,38 +9,26 @@ Started: 2026-03-13T10:25:00+08:00
 - **Tailwind v4 dark mode (class strategy)**: Add `@custom-variant dark (&:where(.dark, .dark *));` in src/index.css. This enables `dark:` prefix classes when `.dark` class is on `<html>`. Without this directive, Tailwind v4 defaults to media query strategy.
 - **Tailwind v4 peer deps**: @tailwindcss/vite doesn't officially support Vite 8 yet — install with `--legacy-peer-deps`
 - **Testing**: Vitest 4 + @testing-library/react + jsdom. Config in vitest.config.ts (separate from vite.config.ts). Run: `npm test`
-- **Test file location**: Co-located with source: `src/components/ChartCard.test.tsx`, `src/data/data.test.ts`. Chart tests at `src/components/charts/<Name>.test.tsx`. Hook tests at `src/hooks/<name>.test.ts`
+- **Test file location**: Co-located with source: `src/components/ChartCard.test.tsx`, `src/data/data.test.ts`. Chart tests at `src/components/charts/<Name>.test.tsx`. Hook tests at `src/hooks/<name>.test.ts`. Util tests at `src/utils/<name>.test.ts`
 - **tsconfig structure**: tsconfig.json references tsconfig.app.json (src, excludes tests) and tsconfig.node.json (vite/vitest configs)
 - **@testing-library/dom**: Must be explicitly installed — not auto-pulled by @testing-library/react
 - **Styling**: Tailwind CSS utility classes in JSX. Dark mode via `dark:` prefix classes
 - **No `any` types**: Project uses strict TypeScript
 - **Data modules**: All in `src/data/` with barrel export via `src/data/index.ts`. Each module exports both data array and TypeScript interface
 - **Component pattern**: Reusable wrapper components in `src/components/`. ChartCard provides consistent card styling for all charts
-- **ChartCard usage**: `<ChartCard title="..." description="...">` wraps chart content with shadow, rounded corners, padding, dark mode support
+- **ChartCard usage**: `<ChartCard title="..." description="...">` wraps chart content with shadow, rounded corners, padding, dark mode support, and hover effects (scale + shadow transition)
 - **Chart components location**: `src/components/charts/` — each chart section is a self-contained component
 - **Hooks location**: Custom hooks in `src/hooks/`. Currently: `useDarkMode.ts`
+- **Utils location**: Shared utilities in `src/utils/`. Currently: `colors.ts` with shared palette
+- **Shared color palette**: `src/utils/colors.ts` exports CHART_COLORS (named), CHART_PALETTE (indexed), TOOLTIP_STYLE, AXIS_COLORS, and ANIMATION constants. Charts that were built before this file was created define local color constants that match the palette.
 - **Recharts Tooltip formatter typing**: Use `ValueType | undefined` and `NameType | undefined` from `recharts/types/component/DefaultTooltipContent` to avoid TS errors
 - **ResizeObserver mock**: Required in test setup for Recharts ResponsiveContainer to work in jsdom. Added to `src/test/setup.ts`
 - **Recharts test pattern**: Test for title/description via ChartCard, then check `.recharts-responsive-container` class for chart presence. Don't try to assert on SVG internals — jsdom doesn't fully render them
 - **App.tsx integration**: Each new chart component must be imported and added to the grid in App.tsx `<main>` section. The grid uses `grid grid-cols-1 md:grid-cols-2 gap-8` for responsive layout
 - **HeroHeader**: Standalone component at `src/components/HeroHeader.tsx` — renders above the chart grid with gradient background, decorative elements, project title/subtitle, and DarkModeToggle. Accepts `isDark` and `onToggleDark` props.
 - **Dark mode architecture**: `useDarkMode` hook in App.tsx manages state. Reads system preference via `matchMedia`, stores user override in localStorage (`recharts-showcase-dark-mode` key), toggles `.dark` class on `document.documentElement`. DarkModeToggle button lives in HeroHeader (top-right, absolute positioned).
-- **Dark mode on App shell**: App.tsx root div has `dark:bg-gray-950 dark:text-gray-100` classes with `transition-colors`. Background is `bg-gray-50` (not white) for subtle contrast with ChartCard white backgrounds
-- **Gradient fills pattern**: Use `<defs>` with `<linearGradient>` inside the Recharts chart component. Reference via `fill="url(#gradientId)"`. jsdom won't render these — don't test for `<linearGradient>` elements directly
-- **Area stacking**: Use `stackId="<group>"` prop on each `<Area>` component to stack them
-- **Bar chart dual-variant pattern**: To show grouped + stacked variants in one section, render two `<BarChart>` inside one `<ChartCard>` using a `<div className="space-y-8">` wrapper. Use h3 sub-headings for each variant. Grouped = no stackId, Stacked = stackId on each Bar.
-- **Bar radius prop**: Use `radius={[4, 4, 0, 0]}` for rounded tops on grouped bars. For stacked bars, only the top bar gets rounded tops; others use `radius={[0, 0, 0, 0]}`
-- **Pie chart label typing**: Use `PieLabelRenderProps` from `recharts` for custom label render functions. All props (cx, cy, midAngle, etc.) are optional — convert with `Number(props.x ?? 0)` to satisfy strict TS
-- **Pie chart Cell pattern**: Map over data array and render `<Cell key={...} fill={COLORS[index % COLORS.length]} />` for distinct slice colors
-- **Pie chart paddingAngle**: Use `paddingAngle={2}` on `<Pie>` for visual separation between slices
-- **Radar chart pattern**: Use RadarChart with PolarGrid, PolarAngleAxis, PolarRadiusAxis. Multiple Radar components for comparison. Use `fillOpacity={0.3}` for semi-transparent fills. Data uses `subject` as the angle axis key, with numeric fields for each series
-- **Scatter chart pattern**: Use ScatterChart with multiple Scatter components mapped from scatterDatasets array. Each dataset has name, color, and data array. Use ZAxis for bubble sizing with range prop. XAxis/YAxis use `type="number"` with `name` and `unit` props for tooltip formatting. Use `label` prop on axes for descriptive labels.
-- **Composed chart pattern**: Use ComposedChart with Bar, Line, and Area together. Dual Y-axes via `yAxisId="left"` and `yAxisId="right"` — assign each series to the appropriate axis. Area uses gradient fill, Bar uses solid fill with rounded tops, Line uses dots. Separate data module with revenue/expenses/profitMargin fields.
-- **Treemap data typing**: Recharts Treemap expects data with an index signature. Use `readonly [key: string]: string | number | TreemapNode[] | undefined` on the interface to satisfy `TreemapDataType`.
-- **Treemap custom content**: Pass a `content` prop with a React element to Treemap for custom rectangle rendering. The content component receives x, y, width, height, name, color, depth props. Use depth to differentiate root vs leaf nodes.
-- **RadialBarChart Legend workaround**: Recharts v3 Legend component omits `payload` from its props type. Use `content={<CustomLegend />}` with a custom React component to render legend items manually. Build legend items from the data array directly, using Tailwind classes for styling.
-- **RadialBarChart data pattern**: Data entries include `fill` property directly (e.g., `{ name, value, fill }`). RadialBar picks up fill from data automatically — no need for Cell components.
-- **FunnelChart pattern**: Use FunnelChart with Funnel component. Data entries include `fill` property (like RadialBar). Use Cell components mapped from data for per-stage colors. LabelList with `position="right"` for stage names and values. Funnel data should be sorted in descending value order for proper funnel rendering.
+- **Animation props**: All chart components set `animationDuration={1500}` on their series elements. The shared ANIMATION constant in colors.ts provides `duration: 1500` and `beginDelay: 0`.
+- **Smooth scroll**: `html { scroll-behavior: smooth; }` in src/index.css
 - **matchMedia mock for tests**: When testing dark mode, mock `window.matchMedia` in `beforeEach` with `vi.fn()`. Return object with `matches`, `addEventListener`, `removeEventListener`. Set `matches: true` to simulate dark system preference.
 
 ---
@@ -52,14 +40,8 @@ Started: 2026-03-13T10:25:00+08:00
 - Replaced default App.tsx with minimal "Recharts Showcase" placeholder using Tailwind classes
 - Set up vitest.config.ts with jsdom environment and globals
 - Created test setup file importing @testing-library/jest-dom/vitest
-- Wrote 4 smoke tests: heading render, subtitle render, structural elements, Tailwind class application
-- Added test + test:watch scripts to package.json
-- Moved @tailwindcss/vite to devDependencies
-- Excluded test files from tsconfig.app.json to keep tsc -b clean
-- Added vitest.config.ts to tsconfig.node.json includes
-- Wrote README.md with setup, build, test, and tech stack info
+- Wrote 4 smoke tests
 - Files changed: vite.config.ts, vitest.config.ts, package.json, src/App.tsx, src/App.css, src/index.css, src/main.tsx, src/App.test.tsx, src/test/setup.ts, tsconfig.app.json, tsconfig.node.json, README.md
-- **Learnings:** @tailwindcss/vite has peer dep conflict with Vite 8 — use --legacy-peer-deps. @testing-library/dom needs explicit install.
 ---
 
 ## 2026-03-13 10:37 - US-002: Create shared sample data modules and chart wrapper component
@@ -67,104 +49,70 @@ Started: 2026-03-13T10:25:00+08:00
 - Created barrel export src/data/index.ts
 - Created src/components/ChartCard.tsx — reusable card wrapper
 - Wrote 5 ChartCard tests and 17 data module tests
-- All 26 tests pass, typecheck clean, build succeeds
+- All 26 tests pass
 - Files changed: src/data/*.ts, src/data/index.ts, src/components/ChartCard.tsx, src/components/ChartCard.test.tsx, src/data/data.test.ts
-- **Learnings:** Vitest globals: true means no need to import describe/it/expect in test files.
 ---
 
-## 2026-03-13 10:55 - US-003: Add Line Chart component with multi-series and tooltips
-- LineChartSection component renders 3-series line chart with Product A/B/C revenue data
-- 5 tests, all 31 pass
-- Files changed: src/components/charts/LineChartSection.tsx, src/components/charts/LineChartSection.test.tsx, src/App.tsx
+## 2026-03-13 10:55 - US-003: Add Line Chart component
+- LineChartSection renders 3-series line chart with tooltips, 5 tests
 ---
 
-## 2026-03-13 11:06 - US-004: Add Area Chart component with stacked areas and gradient fills
-- AreaChartSection with stacked areas and SVG gradients
-- 6 tests, all 37 pass
-- Files changed: src/components/charts/AreaChartSection.tsx, src/components/charts/AreaChartSection.test.tsx, src/App.tsx
+## 2026-03-13 11:06 - US-004: Add Area Chart component
+- AreaChartSection with stacked areas and SVG gradients, 6 tests
 ---
 
-## 2026-03-13 11:50 - US-005: Add Bar Chart component with grouped and stacked variants
-- BarChartSection with grouped + stacked variants
-- 7 tests, all 44 pass
-- Files changed: src/components/charts/BarChartSection.tsx, src/components/charts/BarChartSection.test.tsx, src/App.tsx
+## 2026-03-13 11:50 - US-005: Add Bar Chart component
+- BarChartSection with grouped + stacked variants, 7 tests
 ---
 
-## 2026-03-13 12:01 - US-006: Add Pie Chart component with labels and legend
-- PieChartSection with custom labels and Cell colors
-- 7 tests, all 51 pass
-- Files changed: src/components/charts/PieChartSection.tsx, src/components/charts/PieChartSection.test.tsx, src/App.tsx
+## 2026-03-13 12:01 - US-006: Add Pie Chart component
+- PieChartSection with custom labels and Cell colors, 7 tests
 ---
 
 ## 2026-03-13 12:11 - US-007: Add Radar Chart component
-- RadarChartSection with dual comparison series
-- 7 tests, all 58 pass
-- Files changed: src/components/charts/RadarChartSection.tsx, src/components/charts/RadarChartSection.test.tsx, src/App.tsx
+- RadarChartSection with dual comparison series, 7 tests
 ---
 
 ## 2026-03-13 12:21 - US-008: Add Scatter Plot component
-- ScatterChartSection with multiple categories and bubble sizing
-- 8 tests, all 66 pass
-- Files changed: src/components/charts/ScatterChartSection.tsx, src/components/charts/ScatterChartSection.test.tsx, src/App.tsx
+- ScatterChartSection with multiple categories and bubble sizing, 8 tests
 ---
 
-## 2026-03-13 12:31 - US-009: Add Composed Chart component mixing bar, line, and area
-- ComposedChartSection with dual Y-axes and gradient area
-- 8 tests, all 74 pass
-- Files changed: src/data/composedData.ts, src/data/index.ts, src/components/charts/ComposedChartSection.tsx, src/components/charts/ComposedChartSection.test.tsx, src/App.tsx
+## 2026-03-13 12:31 - US-009: Add Composed Chart component
+- ComposedChartSection with dual Y-axes and gradient area, 8 tests
 ---
 
 ## 2026-03-13 12:47 - US-010: Add Treemap component
-- TreemapSection with custom content renderer and hierarchical data
-- 9 tests, all 83 pass
-- Files changed: src/data/treemapData.ts, src/data/index.ts, src/components/charts/TreemapSection.tsx, src/components/charts/TreemapSection.test.tsx, src/App.tsx
+- TreemapSection with custom content renderer and hierarchical data, 9 tests
 ---
 
 ## 2026-03-13 12:57 - US-011: Add Radial Bar Chart component
-- RadialBarChartSection with custom legend and data-driven fills
-- 8 tests, all 91 pass
-- Files changed: src/components/charts/RadialBarChartSection.tsx, src/components/charts/RadialBarChartSection.test.tsx, src/App.tsx
+- RadialBarChartSection with custom legend and data-driven fills, 8 tests
 ---
 
 ## 2026-03-13 13:06 - US-012: Add Funnel Chart component
-- FunnelChartSection with Cell colors and LabelList
-- 9 tests, all 100 pass
-- Files changed: src/components/charts/FunnelChartSection.tsx, src/components/charts/FunnelChartSection.test.tsx, src/App.tsx
+- FunnelChartSection with Cell colors and LabelList, 9 tests
 ---
 
 ## 2026-03-13 13:17 - US-013: Build hero header and responsive grid layout
 - HeroHeader with gradient background, decorative elements, title/subtitle
-- Responsive 2-column grid layout
-- 17 tests (7 HeroHeader + 10 App), all 113 pass
-- Files changed: src/components/HeroHeader.tsx, src/components/HeroHeader.test.tsx, src/App.tsx, src/App.test.tsx
+- Responsive 2-column grid layout, 17 tests
 ---
 
 ## 2026-03-13 13:27 - US-014: Add dark mode support with toggle
-- Created src/hooks/useDarkMode.ts custom hook:
-  - Reads system preference via matchMedia('prefers-color-scheme: dark')
-  - Stores user override in localStorage ('recharts-showcase-dark-mode')
-  - Toggles 'dark' class on document.documentElement
-  - Listens for system preference changes when no stored preference
-  - Returns { isDark, toggle } with stable toggle reference (useCallback)
-- Created src/components/DarkModeToggle.tsx:
-  - Sun SVG icon in dark mode, moon SVG icon in light mode
-  - Accessible aria-label describing the action
-  - Styled with translucent white background, hover effect, focus ring
-- Updated src/components/HeroHeader.tsx:
-  - Now accepts isDark and onToggleDark props
-  - DarkModeToggle positioned absolute top-right (z-20)
-- Updated src/App.tsx:
-  - Uses useDarkMode hook for state management
-  - Passes isDark and toggle to HeroHeader
-  - Added transition-colors class for smooth theme transitions
-- Updated src/index.css:
-  - Added `@custom-variant dark (&:where(.dark, .dark *));` for Tailwind v4 class-based dark mode
-- ChartCard already had dark mode classes (dark:bg-gray-800, dark:text-white, dark:text-gray-400) — no changes needed
-- 10 useDarkMode tests: light default, dark system preference, stored true/false, toggle both directions, localStorage persistence, dark class add/remove, stable toggle reference
-- 8 DarkModeToggle tests: renders button, moon icon in light, sun icon in dark, click handler, double click, SVG presence, aria-hidden on SVG, named export
-- 11 HeroHeader tests (updated): original 7 + toggle button renders, onToggleDark click, sun icon in dark, moon icon in light
-- 12 App tests (updated): original 10 + toggle button renders, toggle click changes dark class
-- All 137 tests pass, typecheck clean, build succeeds
-- Files changed: src/hooks/useDarkMode.ts, src/hooks/useDarkMode.test.ts, src/components/DarkModeToggle.tsx, src/components/DarkModeToggle.test.tsx, src/components/HeroHeader.tsx, src/components/HeroHeader.test.tsx, src/App.tsx, src/App.test.tsx, src/index.css
-- **Learnings:** Tailwind CSS v4 uses `@custom-variant dark (&:where(.dark, .dark *));` for class-based dark mode — no tailwind.config needed. The `:where()` selector ensures low specificity. When testing hooks that use matchMedia, mock it in beforeEach with `Object.defineProperty(window, 'matchMedia', ...)`.
+- useDarkMode hook, DarkModeToggle component, HeroHeader/App integration
+- Tailwind v4 class-based dark mode via @custom-variant
+- 30 tests (hook + toggle + header + app updates)
+---
+
+## 2026-03-13 13:39 - US-015: Polish styling, animations, and final build verification
+- Created src/utils/colors.ts — shared color palette with CHART_COLORS, CHART_PALETTE, TOOLTIP_STYLE, AXIS_COLORS, ANIMATION constants
+- Added hover transition to ChartCard (transition-all duration-300 hover:shadow-xl hover:scale-[1.02])
+- Added smooth scroll behavior to html via src/index.css
+- Verified all chart components have animationDuration={1500} set — all 10 chart types confirmed
+- Verified no `any` types in any src/ file — clean
+- Updated README.md with full feature list, chart type table, project structure, screenshot placeholder
+- Wrote 16 colors.test.ts tests and 2 new ChartCard hover tests
+- All 155 tests pass, typecheck clean (npx tsc --noEmit), npm run build succeeds
+- Files changed: src/utils/colors.ts, src/utils/colors.test.ts, src/components/ChartCard.tsx, src/components/ChartCard.test.tsx, src/index.css, README.md
+- **Learnings:** Tailwind v4 processes raw CSS in index.css correctly — no special config needed for `html { scroll-behavior: smooth; }` alongside `@import "tailwindcss"`.
 ---
