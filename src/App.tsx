@@ -1,4 +1,5 @@
 import './App.css'
+import { useDarkMode } from './hooks/useDarkMode'
 import { HeroHeader } from './components/HeroHeader'
 import { LineChartSection } from './components/charts/LineChartSection'
 import { AreaChartSection } from './components/charts/AreaChartSection'
@@ -12,9 +13,11 @@ import { RadialBarChartSection } from './components/charts/RadialBarChartSection
 import { FunnelChartSection } from './components/charts/FunnelChartSection'
 
 function App() {
+  const { isDark, toggle } = useDarkMode()
+
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <HeroHeader />
+    <div className="min-h-screen bg-gray-50 text-gray-900 transition-colors dark:bg-gray-950 dark:text-gray-100">
+      <HeroHeader isDark={isDark} onToggleDark={toggle} />
       <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <LineChartSection />

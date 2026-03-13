@@ -1,8 +1,26 @@
-import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import App from './App'
 
 describe('App', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    document.documentElement.classList.remove('dark')
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    })
+  })
+
   it('renders the HeroHeader with project title', () => {
     render(<App />)
     expect(screen.getByText('Recharts Showcase')).toBeInTheDocument()
@@ -81,5 +99,20 @@ describe('App', () => {
     const wrapper = container.firstElementChild
     expect(wrapper).toHaveClass('dark:bg-gray-950')
     expect(wrapper).toHaveClass('dark:text-gray-100')
+  })
+
+  it('renders the DarkModeToggle button', () => {
+    render(<App />)
+    expect(screen.getByRole('button')).toBeInTheDocument()
+  })
+
+  it('toggles dark mode when button is clicked', () => {
+    render(<App />)
+    const button = screen.getByRole('button')
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+    fireEvent.click(button)
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    fireEvent.click(button)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 })

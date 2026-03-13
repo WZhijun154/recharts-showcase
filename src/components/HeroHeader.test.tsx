@@ -1,45 +1,75 @@
-import { render, screen } from '@testing-library/react'
-import { describe, it, expect } from 'vitest'
-import { HeroHeader } from './HeroHeader'
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { HeroHeader } from './HeroHeader';
 
 describe('HeroHeader', () => {
+  const defaultProps = { isDark: false, onToggleDark: () => {} };
+
   it('renders the project title', () => {
-    render(<HeroHeader />)
-    expect(screen.getByText('Recharts Showcase')).toBeInTheDocument()
-  })
+    render(<HeroHeader {...defaultProps} />);
+    expect(screen.getByText('Recharts Showcase')).toBeInTheDocument();
+  });
 
   it('renders the subtitle', () => {
-    render(<HeroHeader />)
+    render(<HeroHeader {...defaultProps} />);
     expect(
       screen.getByText(/comprehensive demo of every chart type/i)
-    ).toBeInTheDocument()
-  })
+    ).toBeInTheDocument();
+  });
 
-  it('renders a heading element with the title', () => {
-    render(<HeroHeader />)
-    const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading).toHaveTextContent('Recharts Showcase')
-  })
+  it('renders an h1 heading', () => {
+    render(<HeroHeader {...defaultProps} />);
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Recharts Showcase' })
+    ).toBeInTheDocument();
+  });
 
-  it('renders inside a header element', () => {
-    const { container } = render(<HeroHeader />)
-    const header = container.querySelector('header')
-    expect(header).toBeTruthy()
-  })
+  it('renders a header element', () => {
+    render(<HeroHeader {...defaultProps} />);
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+  });
 
   it('has gradient background classes', () => {
-    const { container } = render(<HeroHeader />)
-    const header = container.querySelector('header')
-    expect(header).toHaveClass('bg-gradient-to-br')
-  })
+    render(<HeroHeader {...defaultProps} />);
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('bg-gradient-to-br');
+  });
 
-  it('contains decorative elements', () => {
-    const { container } = render(<HeroHeader />)
-    const decorative = container.querySelectorAll('[aria-hidden="true"]')
-    expect(decorative.length).toBeGreaterThanOrEqual(2)
-  })
+  it('contains decorative elements with aria-hidden', () => {
+    const { container } = render(<HeroHeader {...defaultProps} />);
+    const decorative = container.querySelectorAll('[aria-hidden="true"]');
+    expect(decorative.length).toBeGreaterThanOrEqual(2);
+  });
 
   it('is exported as a named export', () => {
-    expect(typeof HeroHeader).toBe('function')
-  })
-})
+    expect(typeof HeroHeader).toBe('function');
+  });
+
+  it('renders the DarkModeToggle button', () => {
+    render(<HeroHeader {...defaultProps} />);
+    expect(screen.getByRole('button')).toBeInTheDocument();
+  });
+
+  it('calls onToggleDark when toggle is clicked', () => {
+    const onToggleDark = vi.fn();
+    render(<HeroHeader isDark={false} onToggleDark={onToggleDark} />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(onToggleDark).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes isDark to DarkModeToggle — shows sun icon in dark mode', () => {
+    render(<HeroHeader isDark={true} onToggleDark={() => {}} />);
+    expect(screen.getByRole('button')).toHaveAttribute(
+      'aria-label',
+      'Switch to light mode'
+    );
+  });
+
+  it('passes isDark to DarkModeToggle — shows moon icon in light mode', () => {
+    render(<HeroHeader isDark={false} onToggleDark={() => {}} />);
+    expect(screen.getByRole('button')).toHaveAttribute(
+      'aria-label',
+      'Switch to dark mode'
+    );
+  });
+});
