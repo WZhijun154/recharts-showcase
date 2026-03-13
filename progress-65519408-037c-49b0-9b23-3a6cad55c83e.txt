@@ -1,0 +1,118 @@
+# Progress Log
+Run: 65519408-037c-49b0-9b23-3a6cad55c83e
+Task: Build a Recharts showcase application
+Started: 2026-03-13T10:25:00+08:00
+
+## Codebase Patterns
+- **Build system**: Vite 8 + React 19 + TypeScript 5.9. Build cmd: `npm run build` (runs `tsc -b && vite build`)
+- **Tailwind CSS v4**: Uses `@tailwindcss/vite` plugin in vite.config.ts. Main CSS imports via `@import "tailwindcss"` in src/index.css
+- **Tailwind v4 dark mode (class strategy)**: Add `@custom-variant dark (&:where(.dark, .dark *));` in src/index.css. This enables `dark:` prefix classes when `.dark` class is on `<html>`. Without this directive, Tailwind v4 defaults to media query strategy.
+- **Tailwind v4 peer deps**: @tailwindcss/vite doesn't officially support Vite 8 yet — install with `--legacy-peer-deps`
+- **Testing**: Vitest 4 + @testing-library/react + jsdom. Config in vitest.config.ts (separate from vite.config.ts). Run: `npm test`
+- **Test file location**: Co-located with source: `src/components/ChartCard.test.tsx`, `src/data/data.test.ts`. Chart tests at `src/components/charts/<Name>.test.tsx`. Hook tests at `src/hooks/<name>.test.ts`. Util tests at `src/utils/<name>.test.ts`
+- **tsconfig structure**: tsconfig.json references tsconfig.app.json (src, excludes tests) and tsconfig.node.json (vite/vitest configs)
+- **@testing-library/dom**: Must be explicitly installed — not auto-pulled by @testing-library/react
+- **Styling**: Tailwind CSS utility classes in JSX. Dark mode via `dark:` prefix classes
+- **No `any` types**: Project uses strict TypeScript
+- **Data modules**: All in `src/data/` with barrel export via `src/data/index.ts`. Each module exports both data array and TypeScript interface
+- **Component pattern**: Reusable wrapper components in `src/components/`. ChartCard provides consistent card styling for all charts
+- **ChartCard usage**: `<ChartCard title="..." description="...">` wraps chart content with shadow, rounded corners, padding, dark mode support, and hover effects (scale + shadow transition)
+- **Chart components location**: `src/components/charts/` — each chart section is a self-contained component
+- **Hooks location**: Custom hooks in `src/hooks/`. Currently: `useDarkMode.ts`
+- **Utils location**: Shared utilities in `src/utils/`. Currently: `colors.ts` with shared palette
+- **Shared color palette**: `src/utils/colors.ts` exports CHART_COLORS (named), CHART_PALETTE (indexed), TOOLTIP_STYLE, AXIS_COLORS, and ANIMATION constants. Charts that were built before this file was created define local color constants that match the palette.
+- **Recharts Tooltip formatter typing**: Use `ValueType | undefined` and `NameType | undefined` from `recharts/types/component/DefaultTooltipContent` to avoid TS errors
+- **ResizeObserver mock**: Required in test setup for Recharts ResponsiveContainer to work in jsdom. Added to `src/test/setup.ts`
+- **Recharts test pattern**: Test for title/description via ChartCard, then check `.recharts-responsive-container` class for chart presence. Don't try to assert on SVG internals — jsdom doesn't fully render them
+- **App.tsx integration**: Each new chart component must be imported and added to the grid in App.tsx `<main>` section. The grid uses `grid grid-cols-1 md:grid-cols-2 gap-8` for responsive layout
+- **HeroHeader**: Standalone component at `src/components/HeroHeader.tsx` — renders above the chart grid with gradient background, decorative elements, project title/subtitle, and DarkModeToggle. Accepts `isDark` and `onToggleDark` props.
+- **Dark mode architecture**: `useDarkMode` hook in App.tsx manages state. Reads system preference via `matchMedia`, stores user override in localStorage (`recharts-showcase-dark-mode` key), toggles `.dark` class on `document.documentElement`. DarkModeToggle button lives in HeroHeader (top-right, absolute positioned).
+- **Animation props**: All chart components set `animationDuration={1500}` on their series elements. The shared ANIMATION constant in colors.ts provides `duration: 1500` and `beginDelay: 0`.
+- **Smooth scroll**: `html { scroll-behavior: smooth; }` in src/index.css
+- **matchMedia mock for tests**: When testing dark mode, mock `window.matchMedia` in `beforeEach` with `vi.fn()`. Return object with `matches`, `addEventListener`, `removeEventListener`. Set `matches: true` to simulate dark system preference.
+
+---
+
+## 2026-03-13 10:27 - US-001: Scaffold Vite + React + TypeScript project with Recharts and Tailwind CSS
+- Installed recharts 3.8, tailwindcss 4.2, @tailwindcss/vite 4.2
+- Installed vitest 4.1, @testing-library/react 16.3, @testing-library/jest-dom 6.9, @testing-library/dom, jsdom 28
+- Configured Tailwind CSS v4 via @tailwindcss/vite plugin in vite.config.ts
+- Replaced default App.tsx with minimal "Recharts Showcase" placeholder using Tailwind classes
+- Set up vitest.config.ts with jsdom environment and globals
+- Created test setup file importing @testing-library/jest-dom/vitest
+- Wrote 4 smoke tests
+- Files changed: vite.config.ts, vitest.config.ts, package.json, src/App.tsx, src/App.css, src/index.css, src/main.tsx, src/App.test.tsx, src/test/setup.ts, tsconfig.app.json, tsconfig.node.json, README.md
+---
+
+## 2026-03-13 10:37 - US-002: Create shared sample data modules and chart wrapper component
+- Created 7 typed data modules in src/data/
+- Created barrel export src/data/index.ts
+- Created src/components/ChartCard.tsx — reusable card wrapper
+- Wrote 5 ChartCard tests and 17 data module tests
+- All 26 tests pass
+- Files changed: src/data/*.ts, src/data/index.ts, src/components/ChartCard.tsx, src/components/ChartCard.test.tsx, src/data/data.test.ts
+---
+
+## 2026-03-13 10:55 - US-003: Add Line Chart component
+- LineChartSection renders 3-series line chart with tooltips, 5 tests
+---
+
+## 2026-03-13 11:06 - US-004: Add Area Chart component
+- AreaChartSection with stacked areas and SVG gradients, 6 tests
+---
+
+## 2026-03-13 11:50 - US-005: Add Bar Chart component
+- BarChartSection with grouped + stacked variants, 7 tests
+---
+
+## 2026-03-13 12:01 - US-006: Add Pie Chart component
+- PieChartSection with custom labels and Cell colors, 7 tests
+---
+
+## 2026-03-13 12:11 - US-007: Add Radar Chart component
+- RadarChartSection with dual comparison series, 7 tests
+---
+
+## 2026-03-13 12:21 - US-008: Add Scatter Plot component
+- ScatterChartSection with multiple categories and bubble sizing, 8 tests
+---
+
+## 2026-03-13 12:31 - US-009: Add Composed Chart component
+- ComposedChartSection with dual Y-axes and gradient area, 8 tests
+---
+
+## 2026-03-13 12:47 - US-010: Add Treemap component
+- TreemapSection with custom content renderer and hierarchical data, 9 tests
+---
+
+## 2026-03-13 12:57 - US-011: Add Radial Bar Chart component
+- RadialBarChartSection with custom legend and data-driven fills, 8 tests
+---
+
+## 2026-03-13 13:06 - US-012: Add Funnel Chart component
+- FunnelChartSection with Cell colors and LabelList, 9 tests
+---
+
+## 2026-03-13 13:17 - US-013: Build hero header and responsive grid layout
+- HeroHeader with gradient background, decorative elements, title/subtitle
+- Responsive 2-column grid layout, 17 tests
+---
+
+## 2026-03-13 13:27 - US-014: Add dark mode support with toggle
+- useDarkMode hook, DarkModeToggle component, HeroHeader/App integration
+- Tailwind v4 class-based dark mode via @custom-variant
+- 30 tests (hook + toggle + header + app updates)
+---
+
+## 2026-03-13 13:39 - US-015: Polish styling, animations, and final build verification
+- Created src/utils/colors.ts — shared color palette with CHART_COLORS, CHART_PALETTE, TOOLTIP_STYLE, AXIS_COLORS, ANIMATION constants
+- Added hover transition to ChartCard (transition-all duration-300 hover:shadow-xl hover:scale-[1.02])
+- Added smooth scroll behavior to html via src/index.css
+- Verified all chart components have animationDuration={1500} set — all 10 chart types confirmed
+- Verified no `any` types in any src/ file — clean
+- Updated README.md with full feature list, chart type table, project structure, screenshot placeholder
+- Wrote 16 colors.test.ts tests and 2 new ChartCard hover tests
+- All 155 tests pass, typecheck clean (npx tsc --noEmit), npm run build succeeds
+- Files changed: src/utils/colors.ts, src/utils/colors.test.ts, src/components/ChartCard.tsx, src/components/ChartCard.test.tsx, src/index.css, README.md
+- **Learnings:** Tailwind v4 processes raw CSS in index.css correctly — no special config needed for `html { scroll-behavior: smooth; }` alongside `@import "tailwindcss"`.
+---
