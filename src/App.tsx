@@ -6,6 +6,7 @@ import { PieChartSection } from './components/charts/PieChartSection'
 import { RadarChartSection } from './components/charts/RadarChartSection'
 import { ScatterChartSection } from './components/charts/ScatterChartSection'
 import { ComposedChartSection } from './components/charts/ComposedChartSection'
+import { TreemapSection } from './components/charts/TreemapSection'
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
           <RadarChartSection />
           <ScatterChartSection />
           <ComposedChartSection />
+          <TreemapSection />
         </div>
       </main>
     </div>

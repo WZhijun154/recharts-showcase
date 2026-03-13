@@ -21,3 +21,6 @@ export type { RadialDataEntry } from './radialData';
 
 export { composedData } from './composedData';
 export type { ComposedDataEntry } from './composedData';
+
+export { treemapData } from './treemapData';
+export type { TreemapNode } from './treemapData';
