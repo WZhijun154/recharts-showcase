@@ -1,4 +1,5 @@
 import './App.css'
+import { HeroHeader } from './components/HeroHeader'
 import { LineChartSection } from './components/charts/LineChartSection'
 import { AreaChartSection } from './components/charts/AreaChartSection'
 import { BarChartSection } from './components/charts/BarChartSection'
@@ -12,17 +13,10 @@ import { FunnelChartSection } from './components/charts/FunnelChartSection'
 
 function App() {
   return (
-    <div className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <header className="py-12 text-center">
-        <h1 className="text-4xl font-bold tracking-tight">
-          Recharts Showcase
-        </h1>
-        <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
-          A comprehensive demo of the Recharts charting library
-        </p>
-      </header>
-      <main className="mx-auto max-w-7xl px-4 pb-16">
-        <div className="grid grid-cols-1 gap-8">
+    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+      <HeroHeader />
+      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
           <LineChartSection />
           <AreaChartSection />
           <BarChartSection />
