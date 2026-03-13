@@ -20,8 +20,9 @@ Started: 2026-03-13T10:25:00+08:00
 - **Recharts Tooltip formatter typing**: Use `ValueType | undefined` and `NameType | undefined` from `recharts/types/component/DefaultTooltipContent` to avoid TS errors
 - **ResizeObserver mock**: Required in test setup for Recharts ResponsiveContainer to work in jsdom. Added to `src/test/setup.ts`
 - **Recharts test pattern**: Test for title/description via ChartCard, then check `.recharts-responsive-container` class for chart presence. Don't try to assert on SVG internals — jsdom doesn't fully render them
-- **App.tsx integration**: Each new chart component must be imported and added to the grid in App.tsx `<main>` section. The grid uses `grid grid-cols-1 gap-8` for single-column layout
-- **Dark mode on App shell**: App.tsx root div has `dark:bg-gray-950 dark:text-gray-100` classes
+- **App.tsx integration**: Each new chart component must be imported and added to the grid in App.tsx `<main>` section. The grid uses `grid grid-cols-1 md:grid-cols-2 gap-8` for responsive layout
+- **HeroHeader**: Standalone component at `src/components/HeroHeader.tsx` — renders above the chart grid with gradient background, decorative elements, and project title/subtitle
+- **Dark mode on App shell**: App.tsx root div has `dark:bg-gray-950 dark:text-gray-100` classes. Background is `bg-gray-50` (not white) for subtle contrast with ChartCard white backgrounds
 - **Gradient fills pattern**: Use `<defs>` with `<linearGradient>` inside the Recharts chart component. Reference via `fill="url(#gradientId)"`. jsdom won't render these — don't test for `<linearGradient>` elements directly
 - **Area stacking**: Use `stackId="<group>"` prop on each `<Area>` component to stack them
 - **Bar chart dual-variant pattern**: To show grouped + stacked variants in one section, render two `<BarChart>` inside one `<ChartCard>` using a `<div className="space-y-8">` wrapper. Use h3 sub-headings for each variant. Grouped = no stackId, Stacked = stackId on each Bar.
@@ -36,6 +37,7 @@ Started: 2026-03-13T10:25:00+08:00
 - **Treemap custom content**: Pass a `content` prop with a React element to Treemap for custom rectangle rendering. The content component receives x, y, width, height, name, color, depth props. Use depth to differentiate root vs leaf nodes.
 - **RadialBarChart Legend workaround**: Recharts v3 Legend component omits `payload` from its props type. Use `content={<CustomLegend />}` with a custom React component to render legend items manually. Build legend items from the data array directly, using Tailwind classes for styling.
 - **RadialBarChart data pattern**: Data entries include `fill` property directly (e.g., `{ name, value, fill }`). RadialBar picks up fill from data automatically — no need for Cell components.
+- **FunnelChart pattern**: Use FunnelChart with Funnel component. Data entries include `fill` property (like RadialBar). Use Cell components mapped from data for per-stage colors. LabelList with `position="right"` for stage names and values. Funnel data should be sorted in descending value order for proper funnel rendering.
 
 ---
 
@@ -214,4 +216,33 @@ Started: 2026-03-13T10:25:00+08:00
 - All 91 tests pass, typecheck clean, build succeeds
 - Files changed: src/components/charts/RadialBarChartSection.tsx, src/components/charts/RadialBarChartSection.test.tsx, src/App.tsx
 - **Learnings:** Recharts v3 Legend omits `payload` from its props type — use `content={<CustomLegend />}` for custom legend rendering. RadialBarChart data entries include `fill` directly — no Cell components needed.
+---
+
+## 2026-03-13 13:06 - US-012: Add Funnel Chart component
+- Created src/components/charts/FunnelChartSection.tsx with FunnelChart
+- Uses funnelData from src/data/ (6 stages: Website Visits > Product Views > Add to Cart > Checkout > Purchase > Repeat Purchase)
+- FunnelChart with Funnel component, Cell components for per-stage colors from data
+- LabelList with position="right" for stage names (bold, 14px, #374151) and values (12px, #6b7280, offset 20)
+- Tooltip with dark styling and locale-formatted numbers
+- 1500ms animation duration
+- Wrapped in ChartCard with title "Conversion Funnel" and description
+- ResponsiveContainer at 100% width, 400px height
+- Imported and rendered in App.tsx grid (after RadialBarChartSection)
+- 9 tests: renders, title, description, h2 heading, recharts container, named export, 6 stages with descending values, data structure validation, expected stage names
+- All 100 tests pass, typecheck clean, build succeeds
+- Files changed: src/components/charts/FunnelChartSection.tsx, src/components/charts/FunnelChartSection.test.tsx, src/App.tsx
+- **Learnings:** FunnelChart uses Funnel component with Cell for per-stage colors (similar to Pie). LabelList works well for funnel labels. Data must be sorted descending by value for proper funnel rendering. Funnel data entries include `fill` directly like RadialBar data.
+---
+
+## 2026-03-13 13:17 - US-013: Build hero header and responsive grid layout
+- Created src/components/HeroHeader.tsx with gradient background (indigo→purple→pink), decorative blur circles, project title, subtitle, and decorative divider bars
+- Updated App.tsx: replaced inline header with HeroHeader component, changed grid from `grid-cols-1` to `grid-cols-1 md:grid-cols-2` for responsive 2-column layout
+- Changed App background from `bg-white` to `bg-gray-50` for subtle contrast with ChartCard white backgrounds
+- Added responsive padding: `py-12 sm:px-6 lg:px-8` on main container
+- All 10 chart section components remain imported and rendered in the grid
+- 7 HeroHeader tests: title renders, subtitle renders, h1 heading, header element, gradient classes, decorative elements (aria-hidden), named export
+- 10 App tests: HeroHeader title, subtitle, structural elements, Tailwind classes, responsive grid (grid-cols-1 + md:grid-cols-2), gap-8, max-width container, all 10 chart titles present, 10+ recharts containers, dark mode classes
+- All 113 tests pass, typecheck clean, build succeeds
+- Files changed: src/components/HeroHeader.tsx, src/components/HeroHeader.test.tsx, src/App.tsx, src/App.test.tsx
+- **Learnings:** Keep HeroHeader as a standalone component — easier to test and swap out. Use bg-gray-50 (not white) on the shell when ChartCards are white for visual depth. Responsive grid with md:grid-cols-2 gives clean desktop 2-column and mobile single-column layout.
 ---
