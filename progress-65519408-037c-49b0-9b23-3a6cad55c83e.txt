@@ -6,9 +6,10 @@ Started: 2026-03-13T10:25:00+08:00
 ## Codebase Patterns
 - **Build system**: Vite 8 + React 19 + TypeScript 5.9. Build cmd: `npm run build` (runs `tsc -b && vite build`)
 - **Tailwind CSS v4**: Uses `@tailwindcss/vite` plugin in vite.config.ts. Main CSS imports via `@import "tailwindcss"` in src/index.css
+- **Tailwind v4 dark mode (class strategy)**: Add `@custom-variant dark (&:where(.dark, .dark *));` in src/index.css. This enables `dark:` prefix classes when `.dark` class is on `<html>`. Without this directive, Tailwind v4 defaults to media query strategy.
 - **Tailwind v4 peer deps**: @tailwindcss/vite doesn't officially support Vite 8 yet — install with `--legacy-peer-deps`
 - **Testing**: Vitest 4 + @testing-library/react + jsdom. Config in vitest.config.ts (separate from vite.config.ts). Run: `npm test`
-- **Test file location**: Co-located with source: `src/components/ChartCard.test.tsx`, `src/data/data.test.ts`. Chart tests at `src/components/charts/<Name>.test.tsx`
+- **Test file location**: Co-located with source: `src/components/ChartCard.test.tsx`, `src/data/data.test.ts`. Chart tests at `src/components/charts/<Name>.test.tsx`. Hook tests at `src/hooks/<name>.test.ts`
 - **tsconfig structure**: tsconfig.json references tsconfig.app.json (src, excludes tests) and tsconfig.node.json (vite/vitest configs)
 - **@testing-library/dom**: Must be explicitly installed — not auto-pulled by @testing-library/react
 - **Styling**: Tailwind CSS utility classes in JSX. Dark mode via `dark:` prefix classes
@@ -17,12 +18,14 @@ Started: 2026-03-13T10:25:00+08:00
 - **Component pattern**: Reusable wrapper components in `src/components/`. ChartCard provides consistent card styling for all charts
 - **ChartCard usage**: `<ChartCard title="..." description="...">` wraps chart content with shadow, rounded corners, padding, dark mode support
 - **Chart components location**: `src/components/charts/` — each chart section is a self-contained component
+- **Hooks location**: Custom hooks in `src/hooks/`. Currently: `useDarkMode.ts`
 - **Recharts Tooltip formatter typing**: Use `ValueType | undefined` and `NameType | undefined` from `recharts/types/component/DefaultTooltipContent` to avoid TS errors
 - **ResizeObserver mock**: Required in test setup for Recharts ResponsiveContainer to work in jsdom. Added to `src/test/setup.ts`
 - **Recharts test pattern**: Test for title/description via ChartCard, then check `.recharts-responsive-container` class for chart presence. Don't try to assert on SVG internals — jsdom doesn't fully render them
 - **App.tsx integration**: Each new chart component must be imported and added to the grid in App.tsx `<main>` section. The grid uses `grid grid-cols-1 md:grid-cols-2 gap-8` for responsive layout
-- **HeroHeader**: Standalone component at `src/components/HeroHeader.tsx` — renders above the chart grid with gradient background, decorative elements, and project title/subtitle
-- **Dark mode on App shell**: App.tsx root div has `dark:bg-gray-950 dark:text-gray-100` classes. Background is `bg-gray-50` (not white) for subtle contrast with ChartCard white backgrounds
+- **HeroHeader**: Standalone component at `src/components/HeroHeader.tsx` — renders above the chart grid with gradient background, decorative elements, project title/subtitle, and DarkModeToggle. Accepts `isDark` and `onToggleDark` props.
+- **Dark mode architecture**: `useDarkMode` hook in App.tsx manages state. Reads system preference via `matchMedia`, stores user override in localStorage (`recharts-showcase-dark-mode` key), toggles `.dark` class on `document.documentElement`. DarkModeToggle button lives in HeroHeader (top-right, absolute positioned).
+- **Dark mode on App shell**: App.tsx root div has `dark:bg-gray-950 dark:text-gray-100` classes with `transition-colors`. Background is `bg-gray-50` (not white) for subtle contrast with ChartCard white backgrounds
 - **Gradient fills pattern**: Use `<defs>` with `<linearGradient>` inside the Recharts chart component. Reference via `fill="url(#gradientId)"`. jsdom won't render these — don't test for `<linearGradient>` elements directly
 - **Area stacking**: Use `stackId="<group>"` prop on each `<Area>` component to stack them
 - **Bar chart dual-variant pattern**: To show grouped + stacked variants in one section, render two `<BarChart>` inside one `<ChartCard>` using a `<div className="space-y-8">` wrapper. Use h3 sub-headings for each variant. Grouped = no stackId, Stacked = stackId on each Bar.
@@ -38,6 +41,7 @@ Started: 2026-03-13T10:25:00+08:00
 - **RadialBarChart Legend workaround**: Recharts v3 Legend component omits `payload` from its props type. Use `content={<CustomLegend />}` with a custom React component to render legend items manually. Build legend items from the data array directly, using Tailwind classes for styling.
 - **RadialBarChart data pattern**: Data entries include `fill` property directly (e.g., `{ name, value, fill }`). RadialBar picks up fill from data automatically — no need for Cell components.
 - **FunnelChart pattern**: Use FunnelChart with Funnel component. Data entries include `fill` property (like RadialBar). Use Cell components mapped from data for per-stage colors. LabelList with `position="right"` for stage names and values. Funnel data should be sorted in descending value order for proper funnel rendering.
+- **matchMedia mock for tests**: When testing dark mode, mock `window.matchMedia` in `beforeEach` with `vi.fn()`. Return object with `matches`, `addEventListener`, `removeEventListener`. Set `matches: true` to simulate dark system preference.
 
 ---
 
@@ -70,179 +74,97 @@ Started: 2026-03-13T10:25:00+08:00
 
 ## 2026-03-13 10:55 - US-003: Add Line Chart component with multi-series and tooltips
 - LineChartSection component renders 3-series line chart with Product A/B/C revenue data
-- Includes CartesianGrid, XAxis, YAxis, Tooltip (dark styled, $ formatted), Legend
-- 3 Line components with distinct colors, monotone interpolation, 1500ms animation
-- Wrapped in ChartCard, ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid
-- 5 tests: renders, title, description, h2 heading, recharts container
-- All 31 tests pass, typecheck clean, build succeeds
+- 5 tests, all 31 pass
 - Files changed: src/components/charts/LineChartSection.tsx, src/components/charts/LineChartSection.test.tsx, src/App.tsx
-- **Learnings:** Always import and render new chart components in App.tsx. Each new chart section needs to be added to the grid.
 ---
 
 ## 2026-03-13 11:06 - US-004: Add Area Chart component with stacked areas and gradient fills
-- Created src/components/charts/AreaChartSection.tsx with stacked area chart
-- Uses websiteTrafficData (pageViews, sessions, bounceRate) from src/data/
-- Three areas stacked via `stackId="traffic"` with distinct colors (#8b5cf6, #06b6d4, #f97316)
-- SVG linearGradient defs for each area (color at 5% to transparent at 95%)
-- Includes CartesianGrid, XAxis (date), YAxis (k formatter), Tooltip (dark styled, bounce rate shows %), Legend
-- Wrapped in ChartCard with title "Website Traffic" and description
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after LineChartSection)
-- 6 tests: renders, title, description, h2 heading, recharts container, gradient module verification
-- All 37 tests pass, typecheck clean, build succeeds
+- AreaChartSection with stacked areas and SVG gradients
+- 6 tests, all 37 pass
 - Files changed: src/components/charts/AreaChartSection.tsx, src/components/charts/AreaChartSection.test.tsx, src/App.tsx
-- **Learnings:** jsdom doesn't render SVG elements (linearGradient, svg) inside Recharts at all — neither `querySelector('linearGradient')` nor `querySelector('svg')` will find them. Test for component existence and `.recharts-responsive-container` only.
 ---
 
 ## 2026-03-13 11:50 - US-005: Add Bar Chart component with grouped and stacked variants
-- Created src/components/charts/BarChartSection.tsx with two bar chart variants
-- Uses monthlyRevenueData (productA, productB, productC) from src/data/
-- **Grouped variant**: Three Bar components side by side (no stackId), each with `radius={[4, 4, 0, 0]}` for rounded tops
-- **Stacked variant**: Three Bar components with `stackId="revenue"`, only top bar (productC) gets rounded tops
-- Both charts include CartesianGrid, XAxis, YAxis ($ formatter), Tooltip (dark styled, $ formatted), Legend
-- Distinct colors: indigo (#6366f1), cyan (#06b6d4), amber (#f59e0b)
-- Wrapped in ChartCard with h3 sub-headings for each variant, `space-y-8` layout
-- Imported and rendered in App.tsx grid (after AreaChartSection)
-- 7 tests: renders, title, description, h2 heading, sub-headings for grouped/stacked, two recharts containers, named export
-- All 44 tests pass, typecheck clean, build succeeds
+- BarChartSection with grouped + stacked variants
+- 7 tests, all 44 pass
 - Files changed: src/components/charts/BarChartSection.tsx, src/components/charts/BarChartSection.test.tsx, src/App.tsx
-- **Learnings:** For dual-variant chart sections, use h3 sub-headings inside a single ChartCard. Only the topmost bar in a stack needs rounded radius.
 ---
 
 ## 2026-03-13 12:01 - US-006: Add Pie Chart component with labels and legend
-- Created src/components/charts/PieChartSection.tsx with pie chart
-- Uses salesByCategoryData (8 categories) from src/data/
-- PieChart with Pie component, Cell components for distinct slice colors from COLORS palette
-- Custom label render function using PieLabelRenderProps type — shows percentage on each slice
-- paddingAngle={2} for visual separation, 1500ms animation
-- Tooltip with dark styling and currency formatting
-- Legend with circle icons at bottom
-- Wrapped in ChartCard with title "Sales by Category"
-- Imported and rendered in App.tsx grid (after BarChartSection)
-- 7 tests: renders, title, description, h2 heading, recharts container, named export, data validation (8 entries)
-- All 51 tests pass, typecheck clean, build succeeds
+- PieChartSection with custom labels and Cell colors
+- 7 tests, all 51 pass
 - Files changed: src/components/charts/PieChartSection.tsx, src/components/charts/PieChartSection.test.tsx, src/App.tsx
-- **Learnings:** PieLabelRenderProps has all optional fields — use Number(props.x ?? 0) pattern. Use Cell with index-based color mapping for distinct slice colors.
 ---
 
 ## 2026-03-13 12:11 - US-007: Add Radar Chart component
-- Created src/components/charts/RadarChartSection.tsx with radar chart
-- Uses performanceMetricsData (8 metrics: Speed, Reliability, Scalability, Security, Usability, Performance, Documentation, Testing)
-- RadarChart with PolarGrid, PolarAngleAxis (subject), PolarRadiusAxis (0-100 domain)
-- Two Radar series for comparison: Team A (#8b5cf6, 30% opacity) vs Team B (#06b6d4, 30% opacity)
-- Tooltip with dark styling and score formatting (value/100)
-- Legend with circle icons at bottom
-- Wrapped in ChartCard with title "Performance Comparison"
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after PieChartSection)
-- 7 tests: renders, title, description, h2 heading, recharts container, named export, data structure validation
-- All 58 tests pass, typecheck clean, build succeeds
+- RadarChartSection with dual comparison series
+- 7 tests, all 58 pass
 - Files changed: src/components/charts/RadarChartSection.tsx, src/components/charts/RadarChartSection.test.tsx, src/App.tsx
-- **Learnings:** Radar chart uses fillOpacity for semi-transparent fills. PolarRadiusAxis needs explicit domain for consistent scaling. outerRadius as percentage string ("75%") works well for responsive sizing.
 ---
 
 ## 2026-03-13 12:21 - US-008: Add Scatter Plot component
-- Created src/components/charts/ScatterChartSection.tsx with scatter plot
-- Uses scatterDatasets from src/data/ (Male/Female height vs weight data, 12 points each)
-- ScatterChart with multiple Scatter components mapped from scatterDatasets array
-- Each category (Male/Female) has distinct color (#8884d8, #82ca9d) and its own Scatter component
-- CartesianGrid with dashed stroke, XAxis (Height cm), YAxis (Weight kg) with descriptive labels
-- ZAxis for bubble sizing (age) with range [60, 400]
-- Tooltip with dark styling, formatted values (cm/kg/yrs units)
-- Legend with circle icons at top
-- Wrapped in ChartCard with title "Height vs Weight Distribution"
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after RadarChartSection)
-- 8 tests: renders, title, description, h2 heading, recharts container, named export, data structure validation (2+ categories), distinct colors
-- All 66 tests pass, typecheck clean, build succeeds
+- ScatterChartSection with multiple categories and bubble sizing
+- 8 tests, all 66 pass
 - Files changed: src/components/charts/ScatterChartSection.tsx, src/components/charts/ScatterChartSection.test.tsx, src/App.tsx
-- **Learnings:** Scatter chart maps over dataset array to render multiple Scatter components dynamically. Use `type="number"` on both axes. ZAxis range controls bubble min/max size. Axis `label` prop takes an object with value, position, offset, style for descriptive labels.
 ---
 
 ## 2026-03-13 12:31 - US-009: Add Composed Chart component mixing bar, line, and area
-- Created src/data/composedData.ts with 12-month financial data (revenue, expenses, profitMargin)
-- Created src/components/charts/ComposedChartSection.tsx with ComposedChart
-- Uses ComposedChart with Bar (revenue, indigo #6366f1), Area (expenses, orange #f97316 with gradient), Line (profit margin, emerald #10b981)
-- Dual Y-axes: left axis for dollar amounts (revenue/expenses), right axis for percentage (profit margin)
-- Area uses linearGradient fill for visual depth
-- Bar has rounded tops (radius=[4,4,0,0]), barSize=30
-- Line has dots (r=4) and activeDot (r=6), strokeWidth=3
-- Tooltip with dark styling: $ formatting for revenue/expenses, % for profit margin
-- Legend with circle icons
-- CartesianGrid with dashed stroke
-- Wrapped in ChartCard with title "Revenue, Expenses & Profit Margin"
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after ScatterChartSection)
-- 8 tests: renders, title, description, h2 heading, recharts container, named export, data structure (12 entries with correct types), revenue > expenses validation
-- All 74 tests pass, typecheck clean, build succeeds
+- ComposedChartSection with dual Y-axes and gradient area
+- 8 tests, all 74 pass
 - Files changed: src/data/composedData.ts, src/data/index.ts, src/components/charts/ComposedChartSection.tsx, src/components/charts/ComposedChartSection.test.tsx, src/App.tsx
-- **Learnings:** Dual Y-axes use yAxisId prop — assign "left" and "right", then each series references its axis. ComposedChart accepts Bar, Line, and Area as children. Area renders behind Bar by default (render order matters).
 ---
 
 ## 2026-03-13 12:47 - US-010: Add Treemap component
-- Created src/data/treemapData.ts with hierarchical department budget data (5 departments, 18 teams)
-- Data structure: departments (Engineering, Marketing, Sales, Operations, HR) with children teams and budget sizes
-- Each department has a distinct color: indigo, pink, orange, emerald, violet
-- Created src/components/charts/TreemapSection.tsx with Treemap
-- Custom content renderer (CustomTreemapContent) shows labels and values inside rectangles
-- Labels adapt to rectangle size — hidden if too small, value shown only if enough space
-- Rectangles have rounded corners (rx/ry=4), white stroke borders, depth-based opacity
-- Tooltip with dark styling and currency formatting
-- Wrapped in ChartCard with title "Department Budgets"
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after ComposedChartSection)
-- Added treemapData and TreemapNode exports to src/data/index.ts
-- TreemapNode interface uses index signature `readonly [key: string]` to satisfy Recharts TreemapDataType
-- 9 tests: renders, title, description, h2 heading, recharts container, named export, 5 departments, children with sizes, distinct colors
-- All 83 tests pass, typecheck clean, build succeeds
+- TreemapSection with custom content renderer and hierarchical data
+- 9 tests, all 83 pass
 - Files changed: src/data/treemapData.ts, src/data/index.ts, src/components/charts/TreemapSection.tsx, src/components/charts/TreemapSection.test.tsx, src/App.tsx
-- **Learnings:** Recharts Treemap data interface needs an index signature for TypeScript compatibility. Custom content renderer receives depth prop to differentiate node levels. Conditionally show labels based on rectangle dimensions for clean rendering.
 ---
 
 ## 2026-03-13 12:57 - US-011: Add Radial Bar Chart component
-- Created src/components/charts/RadialBarChartSection.tsx with RadialBarChart
-- Uses radialData from src/data/ (6 entries: Design, Development, Testing, Deployment, Documentation, Marketing)
-- RadialBarChart with RadialBar, background bars (#374151), data-driven fill colors
-- Labels inside bars showing values (white, 12px, bold)
-- Custom Legend component renders colored circles with category names using Tailwind classes
-- Tooltip with dark styling and percentage formatting
-- startAngle=180, endAngle=0 for semicircle layout, innerRadius 20%, outerRadius 90%
-- barSize=20, 1500ms animation
-- Wrapped in ChartCard with title "Task Completion"
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after TreemapSection)
-- 8 tests: renders, title, description, h2 heading, recharts container, named export, 6 entries with distinct fills, data structure validation
-- All 91 tests pass, typecheck clean, build succeeds
+- RadialBarChartSection with custom legend and data-driven fills
+- 8 tests, all 91 pass
 - Files changed: src/components/charts/RadialBarChartSection.tsx, src/components/charts/RadialBarChartSection.test.tsx, src/App.tsx
-- **Learnings:** Recharts v3 Legend omits `payload` from its props type — use `content={<CustomLegend />}` for custom legend rendering. RadialBarChart data entries include `fill` directly — no Cell components needed.
 ---
 
 ## 2026-03-13 13:06 - US-012: Add Funnel Chart component
-- Created src/components/charts/FunnelChartSection.tsx with FunnelChart
-- Uses funnelData from src/data/ (6 stages: Website Visits > Product Views > Add to Cart > Checkout > Purchase > Repeat Purchase)
-- FunnelChart with Funnel component, Cell components for per-stage colors from data
-- LabelList with position="right" for stage names (bold, 14px, #374151) and values (12px, #6b7280, offset 20)
-- Tooltip with dark styling and locale-formatted numbers
-- 1500ms animation duration
-- Wrapped in ChartCard with title "Conversion Funnel" and description
-- ResponsiveContainer at 100% width, 400px height
-- Imported and rendered in App.tsx grid (after RadialBarChartSection)
-- 9 tests: renders, title, description, h2 heading, recharts container, named export, 6 stages with descending values, data structure validation, expected stage names
-- All 100 tests pass, typecheck clean, build succeeds
+- FunnelChartSection with Cell colors and LabelList
+- 9 tests, all 100 pass
 - Files changed: src/components/charts/FunnelChartSection.tsx, src/components/charts/FunnelChartSection.test.tsx, src/App.tsx
-- **Learnings:** FunnelChart uses Funnel component with Cell for per-stage colors (similar to Pie). LabelList works well for funnel labels. Data must be sorted descending by value for proper funnel rendering. Funnel data entries include `fill` directly like RadialBar data.
 ---
 
 ## 2026-03-13 13:17 - US-013: Build hero header and responsive grid layout
-- Created src/components/HeroHeader.tsx with gradient background (indigo→purple→pink), decorative blur circles, project title, subtitle, and decorative divider bars
-- Updated App.tsx: replaced inline header with HeroHeader component, changed grid from `grid-cols-1` to `grid-cols-1 md:grid-cols-2` for responsive 2-column layout
-- Changed App background from `bg-white` to `bg-gray-50` for subtle contrast with ChartCard white backgrounds
-- Added responsive padding: `py-12 sm:px-6 lg:px-8` on main container
-- All 10 chart section components remain imported and rendered in the grid
-- 7 HeroHeader tests: title renders, subtitle renders, h1 heading, header element, gradient classes, decorative elements (aria-hidden), named export
-- 10 App tests: HeroHeader title, subtitle, structural elements, Tailwind classes, responsive grid (grid-cols-1 + md:grid-cols-2), gap-8, max-width container, all 10 chart titles present, 10+ recharts containers, dark mode classes
-- All 113 tests pass, typecheck clean, build succeeds
+- HeroHeader with gradient background, decorative elements, title/subtitle
+- Responsive 2-column grid layout
+- 17 tests (7 HeroHeader + 10 App), all 113 pass
 - Files changed: src/components/HeroHeader.tsx, src/components/HeroHeader.test.tsx, src/App.tsx, src/App.test.tsx
-- **Learnings:** Keep HeroHeader as a standalone component — easier to test and swap out. Use bg-gray-50 (not white) on the shell when ChartCards are white for visual depth. Responsive grid with md:grid-cols-2 gives clean desktop 2-column and mobile single-column layout.
+---
+
+## 2026-03-13 13:27 - US-014: Add dark mode support with toggle
+- Created src/hooks/useDarkMode.ts custom hook:
+  - Reads system preference via matchMedia('prefers-color-scheme: dark')
+  - Stores user override in localStorage ('recharts-showcase-dark-mode')
+  - Toggles 'dark' class on document.documentElement
+  - Listens for system preference changes when no stored preference
+  - Returns { isDark, toggle } with stable toggle reference (useCallback)
+- Created src/components/DarkModeToggle.tsx:
+  - Sun SVG icon in dark mode, moon SVG icon in light mode
+  - Accessible aria-label describing the action
+  - Styled with translucent white background, hover effect, focus ring
+- Updated src/components/HeroHeader.tsx:
+  - Now accepts isDark and onToggleDark props
+  - DarkModeToggle positioned absolute top-right (z-20)
+- Updated src/App.tsx:
+  - Uses useDarkMode hook for state management
+  - Passes isDark and toggle to HeroHeader
+  - Added transition-colors class for smooth theme transitions
+- Updated src/index.css:
+  - Added `@custom-variant dark (&:where(.dark, .dark *));` for Tailwind v4 class-based dark mode
+- ChartCard already had dark mode classes (dark:bg-gray-800, dark:text-white, dark:text-gray-400) — no changes needed
+- 10 useDarkMode tests: light default, dark system preference, stored true/false, toggle both directions, localStorage persistence, dark class add/remove, stable toggle reference
+- 8 DarkModeToggle tests: renders button, moon icon in light, sun icon in dark, click handler, double click, SVG presence, aria-hidden on SVG, named export
+- 11 HeroHeader tests (updated): original 7 + toggle button renders, onToggleDark click, sun icon in dark, moon icon in light
+- 12 App tests (updated): original 10 + toggle button renders, toggle click changes dark class
+- All 137 tests pass, typecheck clean, build succeeds
+- Files changed: src/hooks/useDarkMode.ts, src/hooks/useDarkMode.test.ts, src/components/DarkModeToggle.tsx, src/components/DarkModeToggle.test.tsx, src/components/HeroHeader.tsx, src/components/HeroHeader.test.tsx, src/App.tsx, src/App.test.tsx, src/index.css
+- **Learnings:** Tailwind CSS v4 uses `@custom-variant dark (&:where(.dark, .dark *));` for class-based dark mode — no tailwind.config needed. The `:where()` selector ensures low specificity. When testing hooks that use matchMedia, mock it in beforeEach with `Object.defineProperty(window, 'matchMedia', ...)`.
 ---
