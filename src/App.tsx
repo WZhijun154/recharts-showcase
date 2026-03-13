@@ -1,20 +1,21 @@
 import './App.css'
+import { LineChartSection } from './components/charts/LineChartSection'
 
 function App() {
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
       <header className="py-12 text-center">
         <h1 className="text-4xl font-bold tracking-tight">
           Recharts Showcase
         </h1>
-        <p className="mt-4 text-lg text-gray-600">
+        <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
           A comprehensive demo of the Recharts charting library
         </p>
       </header>
       <main className="mx-auto max-w-7xl px-4 pb-16">
-        <p className="text-center text-gray-500">
-          Charts coming soon…
-        </p>
+        <div className="grid grid-cols-1 gap-8">
+          <LineChartSection />
+        </div>
       </main>
     </div>
   )
